@@ -26,7 +26,7 @@ function prompt_virtualenv {
 }
 
 PROMPT=$'
-[%{$fg_bold[green]%}%n%b%{$fg[magenta]%}@%{$fg[cyan]%}%m%{$fg_bold[blue]%}%{$reset_color%}] %{$fg[white]%}[%~] %{$fg[yellow]%}$(prompt_virtualenv) %{$fg_bold[blue]%}%D{[%H:%M:%S]} $(git_prompt_info)\
+[%{$fg_bold[green]%}%n%b%{$fg[magenta]%}@%{$fg[cyan]%}%M%{$fg_bold[blue]%}%{$reset_color%}] %{$fg[white]%}[%~] %{$fg[yellow]%}$(prompt_virtualenv) %{$fg_bold[blue]%}%D{[%H:%M:%S]} $(git_prompt_info)\
 %{$reset_color%}%{$fg[green]%}->%{$fg_bold[blue]%} %#%{$reset_color%} '
 
 export VIRTUAL_ENV_DISABLE_PROMPT="true"
