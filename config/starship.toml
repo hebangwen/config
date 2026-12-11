@@ -1,86 +1,76 @@
 # ~/.config/starship.toml
+#
+# Mirrors the prompt of venv.zsh-theme:
+#   [user@host] [dir] (env) [HH:MM:SS] [branch *]
+#   -> %
+#
+# The custom modules use cmd.exe syntax, the shell starship runs commands in on
+# Windows (this file is deployed by setup_win.ps1).
 
-[battery]
-full_symbol = "🔋"
-charging_symbol = "🔌"
-discharging_symbol = "⚡"
+format = """\
+[\\[](bold green)$username[@](magenta)$hostname[\\]](bold blue) \
+$directory \
+$python$conda$custom.python_no_env\
+$time \
+$git_branch$custom.git_dirty\
+$line_break\
+$character"""
 
-[[battery.display]]
-threshold = 30
-style = "bold red"
-
-[character]
-error_symbol = "[✖](bold red) "
-
-[cmd_duration]
-min_time = 10_000  # Show command duration over 10,000 milliseconds (=10 sec)
-format = " took [$duration]($style)"
-
-[directory]
-truncation_length = 5
-format = "[$path]($style)[$lock_symbol]($lock_style) "
-
-[git_branch]
-format = " [$symbol$branch]($style) "
-symbol = "🍣 "
-style = "bold yellow"
-
-[git_commit]
-commit_hash_length = 8
-style = "bold white"
-
-[git_state]
-format = '[\($state( $progress_current of $progress_total)\)]($style) '
-
-[git_status]
-conflicted = " ⚔️ "
-ahead = " 🏎️×${count} "
-behind = " 🐢×${count} "
-diverged = " 🔱 🏎️×${ahead_count} 🐢×${behind_count} "
-untracked = " 🛤️×${count} "
-stashed = " 📦 "
-modified = " 📝×${count} "
-staged = " 🗃️×${count} "
-renamed = " 📛×${count} "
-deleted = " 🗑️×${count} "
-style = "bright-white"
-format = "$all_status$ahead_behind"
+[username]
+style_user = "bold green"
+format = "[$user]($style)"
+show_always = true
 
 [hostname]
 ssh_only = false
-format = "<[$hostname]($style)>"
-trim_at = "-"
-style = "bold dimmed white"
-disabled = true
+# %M in the theme is the full hostname, so it is never trimmed
+trim_at = ""
+style = "cyan"
+format = "[$hostname]($style)"
 
-[julia]
-format = "[$symbol$version]($style) "
-symbol = "ஃ "
-style = "bold green"
-
-[memory_usage]
-format = "$symbol[${ram}( | ${swap})]($style) "
-threshold = 70
-style = "bold dimmed white"
-disabled = false
-
-[package]
-disabled = true
+[directory]
+# %~ is never shortened
+truncation_length = 0
+truncate_to_repo = false
+read_only = ""
+style = "white"
+format = "[$path]($style)"
 
 [python]
-format = "[$symbol$version]($style) "
-style = "bold green"
+# only the environment name in parentheses, no version or symbol
+style = "yellow"
+format = '[(\($virtualenv\)) ]($style)'
 
-[rust]
-format = "[$symbol$version]($style) "
-style = "bold green"
+[conda]
+# the theme shows "(base)" as well
+ignore_base = false
+style = "yellow"
+format = '[(\($environment\)) ]($style)'
+
+# The theme prints "()" when python is installed and no environment is active
+[custom.python_no_env]
+command = "if defined VIRTUAL_ENV (exit 1) else if defined CONDA_DEFAULT_ENV (exit 1) else where python"
+format = '[\(\) ](yellow)'
 
 [time]
-time_format = "%T"
-format = "🕙 $time($style) "
-style = "bright-white"
-disabled = false
+time_format = "%H:%M:%S"
+style = "bold blue"
+format = '[\[$time\]]($style) '
 
-[username]
-style_user = "bold dimmed blue"
-show_always = false
+[git_branch]
+# the closing bracket is emitted by custom.git_dirty
+style = "green"
+format = '[\[$branch]($style)'
+
+# The theme prints a single red " *" for any kind of change, followed by "]".
+# The command prints " *" when `git status` has at least one line, and always
+# exits with 0 so that the module also provides the "]" in a clean repository.
+[custom.git_dirty]
+command = "(git status --porcelain --ignore-submodules=dirty | findstr /r .) >nul && echo  * & exit 0"
+require_repo = true
+format = '[($output)](red)\]'
+
+[character]
+success_symbol = "[->](green) [%](bold blue)"
+error_symbol = "[->](green) [%](bold blue)"
+vimcmd_symbol = "[->](green) [%](bold blue)"

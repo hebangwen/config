@@ -9,7 +9,7 @@ function prompt_virtualenv {
     venv=$VIRTUAL_ENV
     if [[ -d $venv ]]; then
       prompt=${venv##*/}
-      echo "($prompt)"
+      echo "($prompt) "
     else
       env=$CONDA_DEFAULT_ENV
       if [[ $env = "" ]]; then
@@ -20,13 +20,14 @@ function prompt_virtualenv {
       elif [[ ${PYV:0:1} = "2" ]]; then
         prompt=$PY2$env$BRACKET
       fi
-      echo "($prompt)"
+      echo "($prompt) "
     fi
   fi
 }
 
+# 空格由 prompt_virtualenv 输出，没有 Python 环境可显示时目录与时间之间只留一个空格
 PROMPT=$'
-[%{$fg_bold[green]%}%n%b%{$fg[magenta]%}@%{$fg[cyan]%}%M%{$fg_bold[blue]%}%{$reset_color%}] %{$fg[white]%}[%~] %{$fg[yellow]%}$(prompt_virtualenv) %{$fg_bold[blue]%}%D{[%H:%M:%S]} $(git_prompt_info)\
+[%{$fg_bold[green]%}%n%b%{$fg[magenta]%}@%{$fg[cyan]%}%M%{$fg_bold[blue]%}%{$reset_color%}] %{$fg[white]%}[%~] %{$fg[yellow]%}$(prompt_virtualenv)%{$fg_bold[blue]%}%D{[%H:%M:%S]} $(git_prompt_info)\
 %{$reset_color%}%{$fg[green]%}->%{$fg_bold[blue]%} %#%{$reset_color%} '
 
 export VIRTUAL_ENV_DISABLE_PROMPT="true"
