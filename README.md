@@ -2,7 +2,7 @@
 
 ## Font
 
-Download Monaco font from [taodongl/monaco.ttf](https://github.com/taodongl/monaco.ttf). For installing, please check `install_monaco_ubuntu.sh` or `install_monaco_win.ps1`.
+Download Monaco font from [taodongl/monaco.ttf](https://github.com/taodongl/monaco.ttf). It is installed by `install_zsh_setup.sh` (Linux) or `install_win_setup.ps1`.
 
 ## Oh-my-zsh themes
 

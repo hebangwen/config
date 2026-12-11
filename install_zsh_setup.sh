@@ -175,7 +175,31 @@ if ! grep -q 'export PATH=$HOME/.local/bin:$PATH' "$HOME/.zshrc"; then
   echo -e "${GREEN}>>> 添加 $HOME/.local/bin/ 到 PATH 中"
 fi
 
-# 10. 安装 uv 及常用工具
+# 10. 配置 pip 与 uv 的 Python 镜像
+# -------------------------------------------
+# uv 不读取 pip.conf，需要单独的 uv.toml
+PYPI_INDEX_URL="https://mirrors.aliyun.com/pypi/simple"
+PYPI_INDEX_HOST="${PYPI_INDEX_URL#*://}"
+PYPI_INDEX_HOST="${PYPI_INDEX_HOST%%/*}"
+
+mkdir -p "$HOME/.config/pip"
+cat >"$HOME/.config/pip/pip.conf" <<EOF
+[global]
+index-url = ${PYPI_INDEX_URL}
+[install]
+trusted-host = ${PYPI_INDEX_HOST}
+EOF
+echo -e "${GREEN}>>> 已生成 $HOME/.config/pip/pip.conf${NC}"
+
+mkdir -p "$HOME/.config/uv"
+cat >"$HOME/.config/uv/uv.toml" <<EOF
+[[index]]
+url = "${PYPI_INDEX_URL}"
+default = true
+EOF
+echo -e "${GREEN}>>> 已生成 $HOME/.config/uv/uv.toml${NC}"
+
+# 11. 安装 uv 及常用工具
 # -------------------------------------------
 if ! command -v uv &>/dev/null && [ ! -x "$HOME/.local/bin/uv" ]; then
   echo -e "${GREEN}>>> 正在安装 uv...${NC}"
@@ -190,13 +214,33 @@ echo -e "${GREEN}>>> 正在安装 uv 工具...${NC}"
 "$UV_BIN" tool install streamdown
 "$UV_BIN" tool install pyzhihu-cli
 
+# 12. 安装 Monaco 字体
+# -------------------------------------------
+if [ "$OS" == "Darwin" ]; then
+  echo -e "${YELLOW}>>> macOS 自带 Monaco 字体，跳过。${NC}"
+else
+  echo -e "${GREEN}>>> 正在安装 Monaco 字体...${NC}"
+  mkdir -p "$HOME/.fonts"
+  FONT_TMP="$(mktemp)"
+  if curl -fsSL -o "$FONT_TMP" https://github.com/taodongl/monaco.ttf/raw/master/monaco.ttf; then
+    mv "$FONT_TMP" "$HOME/.fonts/monaco.ttf"
+    fc-cache -f >/dev/null 2>&1
+    echo -e "${GREEN}>>> 已安装 Monaco 字体到 $HOME/.fonts/monaco.ttf${NC}"
+  else
+    rm -f "$FONT_TMP"
+    echo -e "${YELLOW}警告: Monaco 字体下载失败，跳过。${NC}"
+  fi
+fi
+
 echo -e "${GREEN}======================================================${NC}"
 echo -e "${GREEN}   安装与配置全部完成！ ${NC}"
 echo -e "${GREEN}   当前主题已设置为: venv ${NC}"
 echo -e "${GREEN}   已安装插件: zsh-autosuggestions, zsh-syntax-highlighting ${NC}"
 echo -e "${GREEN}   已配置 .myfunc ${NC}"
 echo -e "${GREEN}   已配置 conda init 与 .condarc ${NC}"
+echo -e "${GREEN}   已配置 pip 与 uv 的 Python 镜像 ${NC}"
 echo -e "${GREEN}   已安装 uv 工具: streamdown, pyzhihu-cli ${NC}"
+echo -e "${GREEN}   已安装 Monaco 字体 ${NC}"
 echo -e "${GREEN}======================================================${NC}"
 echo -e "${YELLOW}请执行以下命令立即生效：${NC}"
 echo -e "    source ~/.zshrc"

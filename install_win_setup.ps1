@@ -7,8 +7,9 @@
 #   1. Execution policy (CurrentUser) so that the profile is allowed to load
 #   2. scoop + buckets + apps listed in scoop.json
 #   3. profile.ps1 -> $PROFILE (Windows PowerShell and PowerShell 7)
-#   4. starship.toml / pip.ini / .condarc -> their user config locations
+#   4. starship.toml / .condarc -> their user config locations, plus generated pip.ini and uv.toml
 #   5. uv and uv tools
+#   6. Monaco font (per user, no admin needed)
 #
 # The script is idempotent: fix a failed step and run it again.
 # Keep this file ASCII-only: Windows PowerShell 5.1 reads BOM-less scripts in the ANSI code page.
@@ -49,6 +50,23 @@ function Install-ConfigFile($Source, $Target) {
     Write-Host "Installed $Source -> $Target"
 }
 
+# Writes config text into place, keeping a timestamped backup of the existing file.
+function Write-ConfigFile($Target, $Content) {
+    if (Test-Path $Target) {
+        $Backup = "$Target.bak.$Stamp"
+        Copy-Item $Target $Backup
+        Write-Host "Backed up $Target to $Backup"
+    }
+
+    $Parent = Split-Path $Target -Parent
+    if (-not (Test-Path $Parent)) {
+        New-Item -ItemType Directory -Path $Parent -Force | Out-Null
+    }
+
+    Set-Content -Path $Target -Value $Content
+    Write-Host "Generated $Target"
+}
+
 # 0. Pre-flight checks
 # -------------------------------------------
 $Failures = @()
@@ -66,6 +84,9 @@ if (-not $RepoDir) {
     Write-Err 'Run this script as a file: .\install_win_setup.ps1'
     exit 1
 }
+
+# Windows PowerShell 5.1 on older Windows does not negotiate TLS 1.2 by default
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
 # 1. Execution policy
 # -------------------------------------------
@@ -87,8 +108,6 @@ $ScoopGlobalDir = if ($env:SCOOP_GLOBAL) { $env:SCOOP_GLOBAL } else { Join-Path 
 
 if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
     Write-Step 'Installing scoop...'
-    # Windows PowerShell 5.1 on older Windows does not negotiate TLS 1.2 by default
-    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     Invoke-RestMethod https://get.scoop.sh | Invoke-Expression
 }
 
@@ -187,7 +206,23 @@ if ((Test-Path $CondaExe) -and ($ScoopDir -ne (Join-Path $env:USERPROFILE 'scoop
 # -------------------------------------------
 Write-Step 'Copying config files...'
 Install-ConfigFile (Join-Path $RepoDir 'starship.toml') (Join-Path $HOME '.config\starship.toml')
-Install-ConfigFile (Join-Path $RepoDir 'pip.ini') (Join-Path $env:APPDATA 'pip\pip.ini')
+Write-Step 'Generating pip and uv mirror configs...'
+$PypiIndexUrl = 'https://mirrors.aliyun.com/pypi/simple'
+$PypiIndexHost = ([Uri]$PypiIndexUrl).Host
+
+Write-ConfigFile (Join-Path $env:APPDATA 'pip\pip.ini') @"
+[global]
+index-url = $PypiIndexUrl
+[install]
+trusted-host = $PypiIndexHost
+"@
+
+# uv does not read pip.ini, it needs its own uv.toml
+Write-ConfigFile (Join-Path $env:APPDATA 'uv\uv.toml') @"
+[[index]]
+url = "$PypiIndexUrl"
+default = true
+"@
 Install-ConfigFile (Join-Path $RepoDir '.condarc') (Join-Path $HOME '.condarc')
 
 # 7. Install uv and its tools
@@ -208,7 +243,33 @@ if (Get-Command uv -ErrorAction SilentlyContinue) {
     Write-Warn 'uv installation failed, skipping uv tools.'
 }
 
-# 8. Summary
+# 8. Install the Monaco font (per user, no admin needed)
+# -------------------------------------------
+$FontUrl = 'https://github.com/taodongl/monaco.ttf/raw/master/monaco.ttf'
+$FontDir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Fonts'
+$FontFile = Join-Path $FontDir 'monaco.ttf'
+
+if (Test-Path $FontFile) {
+    Write-Host 'Monaco font is already installed, skipping.'
+} else {
+    Write-Step 'Installing the Monaco font...'
+    New-Item -ItemType Directory -Path $FontDir -Force | Out-Null
+    try {
+        Invoke-WebRequest -Uri $FontUrl -OutFile $FontFile -UseBasicParsing -ErrorAction Stop
+    } catch {
+        Write-Warn "Could not download the Monaco font: $($_.Exception.Message)"
+        Remove-Item $FontFile -ErrorAction SilentlyContinue
+    }
+}
+
+if (Test-Path $FontFile) {
+    # A font is registered for the user by a value under this key, no copy to C:\Windows\Fonts needed
+    $FontKey = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'
+    New-ItemProperty -Path $FontKey -Name 'Monaco (TrueType)' -Value $FontFile -PropertyType String -Force | Out-Null
+    Write-Host "Installed the Monaco font to $FontFile"
+}
+
+# 9. Summary
 # -------------------------------------------
 Write-Host ''
 Write-Host '======================================================' -ForegroundColor Green
@@ -221,7 +282,8 @@ if ($Failures.Count -eq 0) {
     }
     Write-Host '   Nonportable apps need an elevated shell: run this script as Administrator again.' -ForegroundColor Yellow
 }
-Write-Host '   Installed: scoop apps, profile.ps1, starship.toml, pip.ini, .condarc, uv tools' -ForegroundColor Green
+Write-Host '   Installed: scoop apps, profile.ps1, starship.toml, .condarc, uv tools, Monaco font' -ForegroundColor Green
+Write-Host '   Generated: pip.ini, uv.toml' -ForegroundColor Green
 Write-Host '======================================================' -ForegroundColor Green
 Write-Host 'Restart the terminal, or run the following command, to load the new profile:' -ForegroundColor Yellow
 Write-Host '    . $PROFILE'
