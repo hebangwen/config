@@ -6,6 +6,10 @@ RED='\033[0;31m'
 YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
+# 仓库内的配置文件和脚本目录
+CONFIG_DIR="./config"
+SCRIPTS_DIR="./scripts"
+
 echo -e "${GREEN}>>> 开始执行 Oh-My-Zsh 一键安装与配置脚本...${NC}"
 
 # 1. 前置检查
@@ -27,9 +31,9 @@ if ! command -v zsh &>/dev/null; then
   exit 1
 fi
 
-# 检查当前目录下是否存在 venv.zsh-theme
-if [ ! -f "./venv.zsh-theme" ]; then
-  echo -e "${RED}错误: 当前目录下未找到 'venv.zsh-theme' 文件。请确保该文件存在。${NC}"
+# 检查 config 目录下是否存在 venv.zsh-theme
+if [ ! -f "$CONFIG_DIR/venv.zsh-theme" ]; then
+  echo -e "${RED}错误: 未找到 '$CONFIG_DIR/venv.zsh-theme' 文件。请确保该文件存在。${NC}"
   exit 1
 fi
 
@@ -69,7 +73,7 @@ fi
 # 4. 拷贝自定义主题
 # -------------------------------------------
 echo -e "${GREEN}>>> 正在配置自定义主题 venv...${NC}"
-cp ./venv.zsh-theme "$ZSH_CUSTOM/themes/"
+cp "$CONFIG_DIR/venv.zsh-theme" "$ZSH_CUSTOM/themes/"
 echo "已将 venv.zsh-theme 拷贝至 $ZSH_CUSTOM/themes/"
 
 # 5. 修改 .zshrc 配置
@@ -110,8 +114,8 @@ echo -e "${GREEN}>>> 配置更新完成。${NC}"
 
 # 6. 配置 .myfunc
 # -------------------------------------------
-if [ -f "./.myfunc" ]; then
-  cp ./.myfunc "$HOME/.myfunc"
+if [ -f "$SCRIPTS_DIR/.myfunc" ]; then
+  cp "$SCRIPTS_DIR/.myfunc" "$HOME/.myfunc"
   echo -e "${GREEN}>>> 已拷贝 .myfunc 至 $HOME/.myfunc${NC}"
   touch $HOME/.ai.api_base_key
   echo -e "${GREEN}>>> 已创建 $HOME/.ai.api_base_key，可添加 OPENAI_API_BASE 和 OPENAI_API_KEY 到当前文件中${NC}"
@@ -126,7 +130,7 @@ fi
 
 # 7. 配置 conda
 # -------------------------------------------
-CONDARC_SRC="./.condarc"
+CONDARC_SRC="$CONFIG_DIR/.condarc"
 if [ -f "$CONDARC_SRC" ]; then
   cp "$CONDARC_SRC" "$HOME/.condarc"
   echo -e "${GREEN}>>> 已拷贝 .condarc 至 $HOME/.condarc${NC}"

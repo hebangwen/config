@@ -1,7 +1,7 @@
-# Windows one-click environment setup, PowerShell counterpart of install_zsh_setup.sh.
+# Windows one-click environment setup, PowerShell counterpart of setup_zsh.sh.
 #
 # Usage (from this folder):
-#   powershell -ExecutionPolicy Bypass -File .\install_win_setup.ps1
+#   powershell -ExecutionPolicy Bypass -File .\setup_win.ps1
 #
 # Steps:
 #   1. Execution policy (CurrentUser) so that the profile is allowed to load
@@ -81,7 +81,7 @@ if ($env:OS -ne 'Windows_NT') {
 
 $RepoDir = $PSScriptRoot
 if (-not $RepoDir) {
-    Write-Err 'Run this script as a file: .\install_win_setup.ps1'
+    Write-Err 'Run this script as a file: .\setup_win.ps1'
     exit 1
 }
 
@@ -137,7 +137,7 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
 # -------------------------------------------
 # scoop export writes UTF-16 from Windows PowerShell and UTF-8 from PowerShell 7
 $Apps = @()
-$ScoopJson = Join-Path $RepoDir 'scoop.json'
+$ScoopJson = Join-Path $RepoDir 'config\scoop.json'
 if (Test-Path $ScoopJson) {
     $Bytes = [IO.File]::ReadAllBytes($ScoopJson)
     if ($Bytes.Length -ge 2 -and $Bytes[0] -eq 0xFF -and $Bytes[1] -eq 0xFE) {
@@ -189,9 +189,16 @@ $Profiles = @(
     (Join-Path $Documents 'WindowsPowerShell\Microsoft.PowerShell_profile.ps1'),
     (Join-Path $Documents 'PowerShell\Microsoft.PowerShell_profile.ps1')
 )
-$ProfileSource = Join-Path $RepoDir 'profile.ps1'
+$ProfileSource = Join-Path $RepoDir 'scripts\profile.ps1'
 foreach ($ProfilePath in $Profiles) {
     Install-ConfigFile $ProfileSource $ProfilePath
+}
+
+# The profile reads API keys from this file, create it empty when missing
+$KeyFile = Join-Path $HOME '.ai.api_base_key'
+if (-not (Test-Path $KeyFile)) {
+    New-Item -ItemType File -Path $KeyFile | Out-Null
+    Write-Host "Created $KeyFile, add OPENAI_API_BASE and OPENAI_API_KEY to it"
 }
 
 # profile.ps1 calls conda through ~\scoop, keep it correct when scoop lives elsewhere
@@ -205,7 +212,7 @@ if ((Test-Path $CondaExe) -and ($ScoopDir -ne (Join-Path $env:USERPROFILE 'scoop
 # 6. Copy the other config files
 # -------------------------------------------
 Write-Step 'Copying config files...'
-Install-ConfigFile (Join-Path $RepoDir 'starship.toml') (Join-Path $HOME '.config\starship.toml')
+Install-ConfigFile (Join-Path $RepoDir 'config\starship.toml') (Join-Path $HOME '.config\starship.toml')
 Write-Step 'Generating pip and uv mirror configs...'
 $PypiIndexUrl = 'https://mirrors.aliyun.com/pypi/simple'
 $PypiIndexHost = ([Uri]$PypiIndexUrl).Host
@@ -223,7 +230,7 @@ Write-ConfigFile (Join-Path $env:APPDATA 'uv\uv.toml') @"
 url = "$PypiIndexUrl"
 default = true
 "@
-Install-ConfigFile (Join-Path $RepoDir '.condarc') (Join-Path $HOME '.condarc')
+Install-ConfigFile (Join-Path $RepoDir 'config\.condarc') (Join-Path $HOME '.condarc')
 
 # 7. Install uv and its tools
 # -------------------------------------------
